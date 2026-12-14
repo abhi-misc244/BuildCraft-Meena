@@ -1,0 +1,20 @@
+# Godot editor cache
+.godot/
+*.translation
+
+# Phone builds, signing key and install notes (never commit these)
+Mobile/
+*.apk
+*.aab
+*.ipa
+*.keystore
+*.jks
+export_credentials.cfg
+
+# Reference pictures (not used by the game; third-party licences)
+Game Resources/
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini

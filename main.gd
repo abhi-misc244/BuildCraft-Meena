@@ -58,26 +58,36 @@ const ROOMS := {
 }
 
 # Mini map floor plans: room -> [x, y, w, h]. Top of the plan is the back of the house.
+## Every indoor room touches the veranda, so each one gets a door onto it.
 const PLANS := {
 	"mansion": {
 		"Backyard": [0, 0, 2.5, 1.6], "Swimming Pool": [2.5, 0, 2.2, 1.6], "Alfresco": [4.7, 0, 1.3, 1.6],
-		"Garden": [6.0, 0, 1.5, 5.6],
-		"Living Room": [0, 1.6, 2, 2], "Dining Room": [2, 1.6, 1, 1], "Kitchen": [3, 1.6, 1, 1],
-		"Pantry": [4, 1.6, 1, 1], "Garage": [5, 1.6, 1, 2], "Game Room": [2, 2.6, 1, 1],
-		"Gymnastics Room": [3, 2.6, 2, 1], "Bed Room": [0, 3.6, 2, 2], "Guest Room": [2, 3.6, 1, 2],
-		"Religion Room": [3, 3.6, 1, 2], "Work Room": [4, 3.6, 2, 2],
-		"Front Yard": [0, 5.6, 7.5, 1.4]},
+		"Garden": [6.0, 0, 1.5, 5.3],
+		"Living Room": [0, 1.6, 1.6, 1.6], "Dining Room": [1.6, 1.6, 1.1, 1.6], "Kitchen": [2.7, 1.6, 1.1, 1.6],
+		"Pantry": [3.8, 1.6, 0.8, 1.6], "Work Room": [4.6, 1.6, 1.4, 1.6],
+		"Bed Room": [0, 3.7, 1.2, 1.6], "Guest Room": [1.2, 3.7, 0.85, 1.6], "Religion Room": [2.05, 3.7, 0.7, 1.6],
+		"Game Room": [3.25, 3.7, 0.85, 1.6], "Gymnastics Room": [4.1, 3.7, 1.0, 1.6], "Garage": [5.1, 3.7, 0.9, 1.6],
+		"Front Yard": [0, 5.3, 7.5, 1.4]},
 	"house": {
 		"Backyard": [0, 0, 2.6, 1.5], "Garden": [2.6, 0, 1.4, 1.5],
-		"Living Room": [0, 1.5, 2, 2], "Kitchen": [2, 1.5, 1, 1], "Dining Room": [3, 1.5, 1, 1],
-		"Bed Room": [2, 2.5, 2, 2], "Religion Room": [0, 3.5, 1, 1], "Garage": [1, 3.5, 1, 1],
-		"Front Yard": [0, 4.5, 4, 1.3]},
+		"Living Room": [0, 1.5, 1.6, 1.5], "Kitchen": [1.6, 1.5, 1.2, 1.5], "Dining Room": [2.8, 1.5, 1.2, 1.5],
+		"Bed Room": [0, 3.5, 1.75, 1.4], "Religion Room": [2.25, 3.5, 0.75, 1.4], "Garage": [3.0, 3.5, 1.0, 1.4],
+		"Front Yard": [0, 4.9, 4, 1.3]},
 	"apartment": {
-		"Living Room": [0, 0, 2, 2], "Dining Room": [2, 0, 1, 1], "Kitchen": [3, 0, 1, 1],
-		"Bed Room": [2, 1, 2, 1], "Guest Room": [0, 2, 2, 1], "Work Room": [2, 2, 2, 1]},
+		"Living Room": [0, 0, 1.6, 1.4], "Dining Room": [1.6, 0, 1.2, 1.4], "Kitchen": [2.8, 0, 1.2, 1.4],
+		"Bed Room": [0, 1.9, 1.6, 1.4], "Guest Room": [1.6, 1.9, 1.2, 1.4], "Work Room": [2.8, 1.9, 1.2, 1.4]},
 	"unit": {
-		"Living Room": [0, 0, 2, 2], "Kitchen": [2, 0, 1, 1], "Bed Room": [2, 1, 1, 1]},
+		"Living Room": [0, 0, 1.7, 1.3], "Kitchen": [1.7, 0, 1.3, 1.3], "Bed Room": [0, 1.8, 3, 1.2]},
 }
+
+## The veranda that joins the rooms: a long hall, plus a short one out to the front where there is a yard.
+const VERANDA := {
+	"mansion": [[0, 3.2, 6, 0.5], [2.75, 3.7, 0.5, 1.6]],
+	"house": [[0, 3.0, 4, 0.5], [1.75, 3.5, 0.5, 1.4]],
+	"apartment": [[0, 1.4, 4, 0.5]],
+	"unit": [[0, 1.3, 3, 0.5]],
+}
+const C_VERANDA := Color(0.82, 0.71, 0.56)
 
 # ---------------------------------------------------------------- colours
 
@@ -119,7 +129,7 @@ const C_INK := Color(0.2, 0.22, 0.26)
 
 # ---------------------------------------------------------------- tabs
 
-const TABS_IN := ["Furniture", "Gym", "Gadgets", "Decor", "Walls", "Floor", "Carpet", "Curtains"]
+const TABS_IN := ["Furniture", "Gym", "Gadgets", "Decor", "Walls", "Windows", "Floor", "Carpet", "Curtains"]
 const TABS_OUT := ["Furniture", "Gym", "Gadgets", "Decor", "Floor", "Carpet"]
 const TABS_OUTSIDE := ["Garden", "Outdoor", "Ground", "Paths", "House", "Roof"]
 const TAB_ITEMS := {
@@ -560,14 +570,19 @@ func _room_state(h: int, r: int) -> Dictionary:
 	var hs: Dictionary = save[hid]
 	if not hs.has(rname):
 		hs[rname] = _new_room(h, rname)
-	return hs[rname]
+	var st: Dictionary = hs[rname]
+	if not st.has("windows"):
+		st["windows"] = {} if ROOMS[rname]["out"] else _default_windows(h, rname)
+	return st
 
 
 func _new_room(h: int, rname: String) -> Dictionary:
 	var info: Dictionary = ROOMS[rname]
 	var n := _size_of(h, rname)
 	var st := {"floor": info["floor"], "wall": info.get("wall", 0), "curtain": info.get("curtain", 0),
-		"roof": 0, "carpet": {}, "items": {}, "frames": {}}
+		"roof": 0, "carpet": {}, "items": {}, "frames": {}, "windows": {}}
+	if not info["out"]:
+		st["windows"] = _default_windows(h, rname)
 	if info.get("pool", false):
 		for y in range(1, n - 2):
 			for x in range(1, n - 1):
@@ -774,6 +789,9 @@ func _tab_tools(t: String) -> Array:
 	elif t == "Walls" or t == "House":
 		for i in WALL_COLORS.size():
 			out.append({"k": "wall", "v": i})
+	elif t == "Windows":
+		out.append({"k": "window", "v": 1})
+		out.append({"k": "window", "v": 2})
 	elif t == "Roof":
 		for i in ROOF_COLORS.size():
 			out.append({"k": "roof", "v": i})
@@ -801,9 +819,9 @@ func _go_room(i: int) -> void:
 	if not tabs.has(tab):
 		tab = tabs[0]
 		var opts := _tab_tools(tab)
-		if not opts.is_empty() and opts[0]["k"] in ["item", "frame", "carpet"]:
+		if not opts.is_empty() and opts[0]["k"] in ["item", "frame", "carpet", "window"]:
 			tool = opts[0]
-	if tool["k"] == "frame" and _is_out():
+	if tool["k"] in ["frame", "window"] and _is_out():
 		tool = {"k": "item", "v": "plant"}
 	_update_layout()
 	_play(snd_click)
@@ -868,7 +886,7 @@ func _on_press(pos: Vector2) -> void:
 			tab = tabs[i]
 			page = 0
 			var opts := _tab_tools(tab)
-			if not opts.is_empty() and opts[0]["k"] in ["item", "frame", "carpet"]:
+			if not opts.is_empty() and opts[0]["k"] in ["item", "frame", "carpet", "window"]:
 				tool = opts[0]
 			_update_layout()
 			_play(snd_click)
@@ -974,11 +992,24 @@ func _use_tool_at(pos: Vector2, first: bool) -> void:
 		if not first and k != "erase":
 			return
 		var frames: Dictionary = st["frames"]
+		var wins: Dictionary = st["windows"]
 		var wk: String = hit["key"]
+		var side := wk.substr(0, 1)
+		var seg := int(wk.substr(1))
+		var on_win := _window_at(wins, side, seg)
 		if k == "frame":
+			if on_win != "":
+				_play(snd_bump)
+				return
 			frames[wk] = (int(frames.get(wk, -1)) + 1) % 3
 			_burst(hit["pos"])
 			_play(snd_place)
+			_changed()
+		elif k == "window":
+			_put_window(side, seg, int(tool["v"]), hit["pos"])
+		elif k == "erase" and on_win != "":
+			wins.erase(on_win)
+			_play(snd_remove)
 			_changed()
 		elif k == "erase" and frames.has(wk):
 			frames.erase(wk)
@@ -1068,6 +1099,41 @@ func _use_tool_at(pos: Vector2, first: bool) -> void:
 					_changed()
 				else:
 					_turn_item(a, occ)
+
+
+## Puts a window of 1 or 2 tiles on a wall segment, if that wall faces outside and there is room.
+func _put_window(side: String, seg: int, size: int, at: Vector2) -> void:
+	var st := _cur()
+	var n := _n()
+	var wins: Dictionary = st["windows"]
+	if not _outer_walls(house_i, _room_name()).has(side):
+		_play(snd_bump)
+		return
+	var cur := _window_at(wins, side, seg)
+	if cur != "" and int(wins[cur]) == size:
+		return
+	var base := seg
+	if cur != "":
+		base = int(cur.substr(1))
+		wins.erase(cur)
+	for start in [base, base - size + 1]:
+		var a: int = clampi(start, 0, n - size)
+		var free := true
+		for d in size:
+			if _window_at(wins, side, a + d) != "":
+				free = false
+		if free:
+			wins["%s%d" % [side, a]] = size
+			var frames: Dictionary = st["frames"]
+			for d in size:
+				frames.erase("%s%d" % [side, a + d])
+			_burst(at)
+			_play(snd_place)
+			_changed()
+			return
+	if cur != "":
+		wins[cur] = size
+	_play(snd_bump)
 
 
 func _place(anchor: int, id: String) -> void:
@@ -1229,6 +1295,179 @@ func _map_tap(local: Vector2) -> void:
 		_go_room(0)
 
 
+func _ar(a: Array) -> Rect2:
+	return Rect2(a[0], a[1], a[2], a[3])
+
+
+func _veranda() -> Array:
+	return VERANDA.get(HOUSES[house_i]["id"], [])
+
+
+## The wall two plan rectangles share: [start, end, normal from a into b], or [] if they share none.
+func _shared_edge(a: Rect2, b: Rect2) -> Array:
+	const E := 0.01
+	var a_above := absf(a.end.y - b.position.y) < E
+	if a_above or absf(b.end.y - a.position.y) < E:
+		var x0 := maxf(a.position.x, b.position.x)
+		var x1 := minf(a.end.x, b.end.x)
+		if x1 - x0 > 0.3:
+			var y := a.end.y if a_above else a.position.y
+			return [Vector2(x0, y), Vector2(x1, y), Vector2(0, 1) if a_above else Vector2(0, -1)]
+	var a_left := absf(a.end.x - b.position.x) < E
+	if a_left or absf(b.end.x - a.position.x) < E:
+		var y0 := maxf(a.position.y, b.position.y)
+		var y1 := minf(a.end.y, b.end.y)
+		if y1 - y0 > 0.3:
+			var x := a.end.x if a_left else a.position.x
+			return [Vector2(x, y0), Vector2(x, y1), Vector2(1, 0) if a_left else Vector2(-1, 0)]
+	return []
+
+
+## The outline of the house on the plan: its indoor rooms and the veranda.
+func _house_rect(hid: String) -> Rect2:
+	var plan: Dictionary = PLANS[hid]
+	var house := Rect2()
+	var first := true
+	for v in VERANDA.get(hid, []):
+		house = _ar(v) if first else house.merge(_ar(v))
+		first = false
+	for k in plan:
+		if not ROOMS[k]["out"]:
+			house = _ar(plan[k]) if first else house.merge(_ar(plan[k]))
+			first = false
+	return house
+
+
+## Which sides of a room face outside the house: [top, right, bottom, left].
+func _sides_out(hid: String, rname: String) -> Array:
+	var plan: Dictionary = PLANS[hid]
+	if not plan.has(rname) or ROOMS[rname]["out"]:
+		return [false, false, false, false]
+	var rr := _ar(plan[rname])
+	var hr := _house_rect(hid)
+	return [absf(rr.position.y - hr.position.y) < 0.01, absf(rr.end.x - hr.end.x) < 0.01,
+		absf(rr.end.y - hr.end.y) < 0.01, absf(rr.position.x - hr.position.x) < 0.01]
+
+
+## Which way we look into a room. The back walls R and L are plan sides [k, k + 3] (top, right, bottom, left),
+## turned so the outside walls are the ones we see.
+func _view_rot(hid: String, rname: String) -> int:
+	var so := _sides_out(hid, rname)
+	var best := 0
+	var best_s := -1.0
+	for k in 4:
+		var sc := (1.5 if so[k] else 0.0) + (1.0 if so[(k + 3) % 4] else 0.0)
+		if sc > best_s:
+			best_s = sc
+			best = k
+	return best
+
+
+## The back walls of a room ("R", "L") that are outside walls of the house, so can have windows.
+func _outer_walls(h: int, rname: String) -> Array:
+	var hid: String = HOUSES[h]["id"]
+	var so := _sides_out(hid, rname)
+	var k := _view_rot(hid, rname)
+	var out: Array = []
+	if so[k]:
+		out.append("R")
+	if so[(k + 3) % 4]:
+		out.append("L")
+	return out
+
+
+func _default_windows(h: int, rname: String) -> Dictionary:
+	var walls := _outer_walls(h, rname)
+	if walls.is_empty():
+		return {}
+	var n := _size_of(h, rname)
+	return {"%s%d" % [walls[0], int(n / 2.0) - 1]: 2}
+
+
+## A point in a room (0..1 across, R wall at y = 0, L wall at x = 0) turned to where it is on the plan.
+func _rot_uv(p: Vector2, k: int) -> Vector2:
+	match k:
+		1: return Vector2(1.0 - p.y, p.x)
+		2: return Vector2(1.0 - p.x, 1.0 - p.y)
+		3: return Vector2(p.y, 1.0 - p.x)
+	return p
+
+
+## Windows of every room, as lines on the plan: [start, end].
+func _plan_windows() -> Array:
+	var hid: String = HOUSES[house_i]["id"]
+	var plan := _plan()
+	var hs: Dictionary = save.get(hid, {})
+	var out: Array = []
+	for k in plan:
+		if ROOMS[k]["out"]:
+			continue
+		var wins: Dictionary = hs[k]["windows"] if hs.has(k) and hs[k].has("windows") else _default_windows(house_i, k)
+		var n := float(_size_of(house_i, k))
+		var rr := _ar(plan[k])
+		var rot := _view_rot(hid, k)
+		for key in wins:
+			var a := float((key as String).substr(1))
+			var a0 := (a + 0.2) / n
+			var a1 := (a + int(wins[key]) - 0.2) / n
+			var p0 := Vector2(a0, 0) if (key as String).begins_with("R") else Vector2(0, a0)
+			var p1 := Vector2(a1, 0) if (key as String).begins_with("R") else Vector2(0, a1)
+			out.append([rr.position + _rot_uv(p0, rot) * rr.size, rr.position + _rot_uv(p1, rot) * rr.size])
+	return out
+
+
+## Doors of the plan: one from each room onto the veranda, and the main door out of the house.
+## A door is [middle, along the wall, the way it opens, width, gap colour, main door?].
+func _plan_doors() -> Array:
+	var plan := _plan()
+	var ver := _veranda()
+	var doors: Array = []
+	for k in plan:
+		if ROOMS[k]["out"]:
+			continue
+		var rr := _ar(plan[k])
+		# on the longest wall it shares with the veranda
+		var best: Array = []
+		for v in ver:
+			var e := _shared_edge(_ar(v), rr)
+			if not e.is_empty() and (best.is_empty() or e[0].distance_to(e[1]) > best[0].distance_to(best[1])):
+				best = e
+		if not best.is_empty():
+			var ln: float = best[0].distance_to(best[1])
+			doors.append([(best[0] + best[1]) / 2.0, (best[1] - best[0]) / ln, best[2], minf(0.32, ln * 0.6), _plan_col(k), false])
+	if ver.is_empty():
+		return doors
+	# Main door: from the veranda to the front yard, or at the end of the veranda in a flat
+	if plan.has("Front Yard"):
+		for v in ver:
+			var e := _shared_edge(_ar(plan["Front Yard"]), _ar(v))
+			if not e.is_empty():
+				var ln: float = e[0].distance_to(e[1])
+				doors.append([(e[0] + e[1]) / 2.0, (e[1] - e[0]) / ln, e[2], minf(0.4, ln * 0.8), C_VERANDA, true])
+				return doors
+	var v0 := _ar(ver[0])
+	doors.append([Vector2(v0.position.x, v0.get_center().y), Vector2(0, 1), Vector2(1, 0), minf(0.4, v0.size.y * 0.8), C_VERANDA, true])
+	return doors
+
+
+func _plan_col(k: String) -> Color:
+	var info: Dictionary = ROOMS[k]
+	if info["out"]:
+		if info.get("pool", false):
+			return Color(0.45, 0.7, 0.85)
+		if k == "Alfresco":
+			return Color(0.7, 0.58, 0.44)
+		return Color(0.5, 0.64, 0.4)
+	var fl: String = info["floor"]
+	if fl == "marble" or fl == "chess":
+		return Color(0.9, 0.89, 0.87)
+	if fl == "oak":
+		return Color(0.62, 0.5, 0.4)
+	if fl == "paving":
+		return Color(0.75, 0.74, 0.72)
+	return Color(0.86, 0.8, 0.7)
+
+
 func _draw_minimap() -> void:
 	var sz := minimap.size
 	var sb := StyleBoxFlat.new()
@@ -1246,34 +1485,47 @@ func _draw_minimap() -> void:
 	for k in plan:
 		var r: Array = plan[k]
 		var rr := Rect2(_map_pt(Vector2(r[0], r[1])), Vector2(r[2], r[3]) * map_z)
-		var info: Dictionary = ROOMS[k]
-		var col := Color(0.86, 0.8, 0.7)
-		if info["out"]:
-			col = Color(0.5, 0.64, 0.4)
-			if info.get("pool", false):
-				col = Color(0.45, 0.7, 0.85)
-			elif k == "Alfresco":
-				col = Color(0.7, 0.58, 0.44)
-		else:
-			var fl: String = info["floor"]
-			if fl == "marble" or fl == "chess":
-				col = Color(0.9, 0.89, 0.87)
-			elif fl == "oak":
-				col = Color(0.62, 0.5, 0.4)
-			elif fl == "paving":
-				col = Color(0.75, 0.74, 0.72)
+		minimap.draw_rect(rr, _plan_col(k))
+		if not ROOMS[k]["out"]:
+			minimap.draw_rect(rr, Color(1, 1, 1), false, 2.0)
 			indoor = rr if first else indoor.merge(rr)
 			first = false
-		minimap.draw_rect(rr, col)
-		if not info["out"]:
-			minimap.draw_rect(rr, Color(1, 1, 1), false, 2.0)
+	for v in _veranda():
+		var vr := Rect2(_map_pt(Vector2(v[0], v[1])), Vector2(v[2], v[3]) * map_z)
+		minimap.draw_rect(vr, C_VERANDA)
+		indoor = vr if first else indoor.merge(vr)
+		first = false
 	if not first:
 		minimap.draw_rect(indoor, Color(1, 1, 1), false, 4.0)
+	# windows and open doors
+	for w in _plan_windows():
+		minimap.draw_line(_map_pt(w[0]), _map_pt(w[1]), Color(0.72, 0.88, 0.98), 5.0)
+		minimap.draw_line(_map_pt(w[0]), _map_pt(w[1]), Color(0.25, 0.42, 0.58), 1.0)
+	for d in _plan_doors():
+		var mid: Vector2 = d[0]
+		var along: Vector2 = d[1]
+		var into: Vector2 = d[2]
+		var w: float = d[3]
+		var main: bool = d[5]
+		var door_c := C_ACCENT.darkened(0.25) if main else Color(0.3, 0.24, 0.2)
+		var hinge := mid - along * w / 2.0
+		minimap.draw_line(_map_pt(hinge), _map_pt(mid + along * w / 2.0), d[4], 7.0 if main else 6.0)
+		minimap.draw_line(_map_pt(hinge), _map_pt(hinge + into * w), door_c, 3.0 if main else 2.0)
+		var a0 := into.angle()
+		var a1 := a0 + signf(into.cross(along)) * PI / 2.0
+		minimap.draw_arc(_map_pt(hinge), w * map_z, a0, a1, 12, Color(door_c, 0.75), 1.5 if main else 1.0, true)
 	# labels
+	var fs := int(clampf(map_z * 0.2, 8, 13))
+	var ver := _veranda()
+	if not ver.is_empty():
+		var vr := Rect2(_map_pt(Vector2(ver[0][0], ver[0][1])), Vector2(ver[0][2], ver[0][3]) * map_z)
+		var vs := font.get_string_size("Veranda", HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		if vs.x < vr.size.x * 0.4 and vs.y < vr.size.y + 4:
+			minimap.draw_string(font, Vector2(vr.position.x, vr.get_center().y + fs * 0.35), "Veranda",
+				HORIZONTAL_ALIGNMENT_CENTER, vr.size.x, fs, Color(0.3, 0.22, 0.15, 0.8))
 	for k in plan:
 		var r: Array = plan[k]
 		var rr := Rect2(_map_pt(Vector2(r[0], r[1])), Vector2(r[2], r[3]) * map_z)
-		var fs := int(clampf(map_z * 0.2, 8, 13))
 		var label: String = k.replace(" Room", "").replace("Gymnastics", "Gym").replace("Swimming ", "")
 		var tsz := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 		if tsz.x < rr.size.x - 4 and tsz.y < rr.size.y:
@@ -1724,16 +1976,22 @@ func _draw_room() -> void:
 		_draw_parts([_b(0, -0.12, 0, n, 0.12, WALL_H, wc, [], {"tc": cap})], 0)
 		_wall_quad("R", 0, 0, n, 0.1, Color(0.96, 0.96, 0.95))
 		_wall_quad("L", 0, 0, n, 0.1, Color(0.9, 0.9, 0.89))
+		if tool["k"] == "window":
+			# show which walls can take a window
+			var glow := Color(C_ACCENT.r, C_ACCENT.g, C_ACCENT.b, 0.16 + 0.1 * sin(time * 4.0))
+			for side in _outer_walls(house_i, _room_name()):
+				_wall_quad(side, 0.05, 0.15, n - 0.05, WALL_H - 0.1, glow)
 		var curtain: Color = CLOTH_COLORS[int(st["curtain"])]
-		for k in _windows("R"):
-			_draw_window("R", k, curtain)
-		for k in _windows("L"):
-			_draw_window("L", k, curtain)
+		var wins: Dictionary = st["windows"]
+		for key in wins:
+			var seg := int((key as String).substr(1))
+			if seg + int(wins[key]) <= n:
+				_draw_window((key as String).substr(0, 1), seg, int(wins[key]), curtain)
 		var frames: Dictionary = st["frames"]
 		for key in frames:
 			var side: String = (key as String).substr(0, 1)
 			var seg := int((key as String).substr(1))
-			if seg < n and not _windows(side).has(seg):
+			if seg < n and _window_at(wins, side, seg) == "":
 				_draw_frame(side, seg, int(frames[key]))
 
 	# Floor
@@ -1863,14 +2121,14 @@ func _draw_order() -> Array:
 	return order
 
 
-func _windows(side: String) -> Array:
-	var n := _n()
-	var rname := _room_name()
-	if rname == "Garage" or rname == "Pantry":
-		return [n - 2] if side == "R" else []
-	if side == "R":
-		return [1, n - 3] if n > 6 else [1]
-	return [int(n / 2.0)]
+## Which window covers this wall segment: its key, or "".
+func _window_at(wins: Dictionary, side: String, seg: int) -> String:
+	for key in wins:
+		if (key as String).substr(0, 1) == side:
+			var a := int((key as String).substr(1))
+			if seg >= a and seg < a + int(wins[key]):
+				return key
+	return ""
 
 
 ## A point on the inside of a back wall. a = along the wall, z = height.
@@ -1885,16 +2143,17 @@ func _wall_quad(side: String, a0: float, z0: float, a1: float, z1: float, c: Col
 		_wall_pt(side, a1, z1), _wall_pt(side, a0, z1)]), c, edge)
 
 
-func _draw_window(side: String, k: int, curtain: Color) -> void:
+## size 1 = single window (one tile wide), 2 = double window.
+func _draw_window(side: String, k: int, size: int, curtain: Color) -> void:
 	var a := float(k)
-	var w := 1.6
 	var x0 := a + 0.2
-	var x1 := x0 + w
+	var x1 := a + size - 0.2
 	_wall_quad(side, x0 - 0.06, 0.7, x1 + 0.06, 2.05, Color(0.97, 0.97, 0.96))
 	_wall_quad(side, x0, 0.76, x1, 1.99, Color(0.72, 0.84, 0.9))
 	_wall_quad(side, x0, 0.76, x1, 1.1, Color(0.55, 0.7, 0.5))
-	_wall_quad(side, x0 + 0.2, 1.4, x0 + 0.7, 1.99, Color(0.82, 0.9, 0.94))
-	_wall_quad(side, (x0 + x1) / 2.0 - 0.025, 0.76, (x0 + x1) / 2.0 + 0.025, 1.99, Color(0.97, 0.97, 0.96))
+	_wall_quad(side, x0 + 0.1 * size, 1.4, x0 + 0.35 * size, 1.99, Color(0.82, 0.9, 0.94))
+	if size > 1:
+		_wall_quad(side, (x0 + x1) / 2.0 - 0.025, 0.76, (x0 + x1) / 2.0 + 0.025, 1.99, Color(0.97, 0.97, 0.96))
 	_wall_quad(side, x0 - 0.1, 0.66, x1 + 0.1, 0.72, Color(0.9, 0.9, 0.89))
 	# Curtains with folds
 	for side_x in [x0 - 0.22, x1 - 0.12]:
@@ -2088,6 +2347,9 @@ func _draw_palette() -> void:
 			"frame":
 				_icon_frame(icon)
 				label = "Photo Frame"
+			"window":
+				_icon_window(icon, int(t["v"]))
+				label = "Single" if int(t["v"]) == 1 else "Double"
 			"wall":
 				_icon_wall(icon, WALL_COLORS[int(t["v"])])
 				label = COLOR_NAMES[int(t["v"])]
@@ -2151,6 +2413,19 @@ func _icon_frame(r: Rect2) -> void:
 	var p := m.grow(-m.size.x * 0.1)
 	draw_rect(p, Color(0.78, 0.86, 0.9))
 	draw_rect(Rect2(p.position.x, p.end.y - p.size.y * 0.35, p.size.x, p.size.y * 0.35), Color(0.45, 0.58, 0.4))
+
+
+func _icon_window(r: Rect2, size: int) -> void:
+	var h := r.size.y * 0.72
+	var w := h * (0.55 if size == 1 else 1.1)
+	var f := Rect2(r.get_center() - Vector2(w, h) / 2.0, Vector2(w, h))
+	draw_rect(f, Color(0.97, 0.97, 0.96))
+	draw_rect(f, Color(0.7, 0.7, 0.68), false, 1.5)
+	var g := f.grow(-h * 0.07)
+	draw_rect(g, Color(0.72, 0.84, 0.9))
+	draw_rect(Rect2(g.position.x, g.end.y - g.size.y * 0.28, g.size.x, g.size.y * 0.28), Color(0.55, 0.7, 0.5))
+	if size > 1:
+		draw_rect(Rect2(g.get_center().x - 1.5, g.position.y, 3, g.size.y), Color(0.97, 0.97, 0.96))
 
 
 func _icon_wall(r: Rect2, c: Color) -> void:

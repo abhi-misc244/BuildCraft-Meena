@@ -15,7 +15,7 @@ Every house starts **Outside**: the whole house on its plot, where you can add t
 
 ## Mini map
 
-The map in the top right shows the floor plan of the house. The room you are in glows orange, and the map slides over to it when you change rooms. Tap a room on the map to go there, or tap the garden around the house to go Outside.
+The map in the top right shows the floor plan of the house. A veranda runs through the middle of every house and joins all the rooms. Each room has an open door onto the veranda, and each room on the outside of the house has a window. The room you are in glows orange, and the map slides over to it when you change rooms. Tap a room on the map to go there, or tap the garden around the house to go Outside.
 
 ## How to play
 
@@ -48,6 +48,6 @@ Guide: https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_ios
 
 Everything is in `main.gd`:
 
-* `HOUSES` lists the houses, their room size, plot size and rooms. `PLANS` is the mini map layout.
+* `HOUSES` lists the houses, their room size, plot size and rooms. `PLANS` is the mini map layout, and `VERANDA` is the hall that joins the rooms (doors and windows are worked out from these).
 * `ROOMS` sets each room's starting floor, wall colour and curtains.
 * `_define_items()` draws each piece of furniture out of simple boxes. Copy one and change the numbers to make a new one, then add its name to `TAB_ITEMS`. The house outsides are in `_building_parts()`.
